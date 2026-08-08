@@ -11,7 +11,7 @@ No official fix yet: no `disabledSkills` setting, no deferred skill loading (tra
 ## The fix
 
 ```bash
-npx skill-vault
+npx claude-skill-vault
 ```
 
 or without npm:

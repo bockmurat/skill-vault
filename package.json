@@ -1,5 +1,5 @@
 {
-  "name": "skill-vault",
+  "name": "claude-skill-vault",
   "version": "1.0.0",
   "description": "Lazy-load all Claude Code skills and plugin skills. One command, thousands of context tokens saved, zero change in usage.",
   "bin": {
