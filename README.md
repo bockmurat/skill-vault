@@ -1,36 +1,54 @@
 # skill-vault
 
-Lazy-load your Claude Code skills. Cut thousands of tokens of fixed context per session — with zero change to how you work.
+Claude Code loads the name and description of every installed skill into every session. With 40+ skills that is thousands of tokens wasted before you type a word. skill-vault fixes that. Install it once and every skill loads only when it is actually used.
 
-## The problem
-
-Claude Code injects **every installed skill's name + description into the system prompt of every session** — relevant or not. The skill *body* is lazy-loaded, but descriptions are not. With 40+ skills that's easily 3-5k tokens of fixed weight in every conversation.
-
-No official fix yet: no `disabledSkills` setting, no deferred skill loading (tracked in [anthropics/claude-code#43816](https://github.com/anthropics/claude-code/issues/43816)).
-
-## The fix
+## Install
 
 ```bash
 npx claude-skill-vault
 ```
 
-or without npm:
+No npm? Use curl:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bockmurat/skill-vault/main/install.sh | bash
 ```
 
-or from source: `git clone https://github.com/bockmurat/skill-vault.git && cd skill-vault && bash install.sh`
+Or from source:
 
-That's it. Install and it works:
+```bash
+git clone https://github.com/bockmurat/skill-vault.git
+cd skill-vault && bash install.sh
+```
 
-- **Every skill is vaulted automatically** — user skills AND every enabled plugin's skills move to `~/.claude/skill-vault/`, which Claude Code doesn't scan. Plugins are never disabled: their MCP servers, hooks, and slash commands keep working untouched.
-- **Every vaulted skill leaves a ~10-token stub** with the same name in `~/.claude/skills/`. Slash commands (`/your-skill`) and autocomplete keep working exactly as before — the stub lazy-loads the real skill from the vault on invocation. Stubs are generic and unbiased; they carry no description text.
-- **Future skills vault themselves** — a SessionStart hook sweeps new skills in automatically, including skills a plugin update brings back (newest version wins).
-- **An index sits at the door** — `~/.claude/skill-vault/INDEX.md` is generated from your own skills' frontmatter: every full description + path, like a lookup database. For open tasks, Claude consults the index to decide whether a vaulted skill helps — that's where relevance lives, not in per-skill context weight.
-- **Install shows a usage audit** — which skills you haven't used in months (mined from your session transcripts), so you can purge dead ones.
+That is all. Restart your Claude Code session and the token weight is gone.
 
-Cost after install: one small manager skill + ~10 tokens per stub, instead of the full description of every skill.
+## What the install does
+
+1. Moves all your skills from `~/.claude/skills/` into `~/.claude/skill-vault/`. Claude Code does not scan that folder, so their descriptions stop loading into context.
+2. Moves the skills of your enabled plugins there too. The plugins themselves stay enabled. Their MCP servers, hooks and slash commands keep working.
+3. Leaves a tiny stub for every vaulted skill. The stub has the same name, so `/skill-name` and autocomplete work exactly like before. It costs about 10 tokens instead of the full description.
+4. Builds an index file with every skill's full description and path. When Claude needs a capability, it looks it up there and loads the real skill.
+5. Registers a session hook. Any skill you install later gets vaulted automatically. Plugin updates too.
+6. Shows you which skills you have not used in months, based on your own session history, so you can delete dead ones.
+
+## How it works day to day
+
+You change nothing. Slash commands work. Skills trigger on matching tasks. The only difference: instead of carrying every description in every session, Claude reads the index when it needs it and loads only the skill it uses.
+
+## Commands
+
+```bash
+V=~/.claude/skills/skill-vault/vault.sh
+
+bash $V audit            # when was each skill last used
+bash $V purge <name>     # delete a skill for good
+bash $V restore <name>   # keep one skill always loaded (auto-vault skips it)
+bash $V list             # what is in the vault
+bash $V uninstall        # undo everything
+```
+
+Or ask Claude: "audit my skills", "purge <name>", "restore <name>".
 
 ## Uninstall
 
@@ -38,38 +56,25 @@ Cost after install: one small manager skill + ~10 tokens per stub, instead of th
 bash ~/.claude/skills/skill-vault/vault.sh uninstall
 ```
 
-Everything restored: skills moved back, stubs and hook removed, vaulted plugins re-enabled, vault deleted. As if it was never there.
+Puts every skill back where it was, removes the stubs and the hook, deletes the vault. Like it was never there.
 
-## Commands
+## Limits
 
-```bash
-V=~/.claude/skills/skill-vault/vault.sh
-bash $V audit            # last-use per skill (from session transcripts) — find dead skills
-bash $V purge <name>     # delete a dead skill permanently
-bash $V restore <name>   # pin a skill back to always-loaded (auto-sweep skips it)
-bash $V add <name>       # vault one skill manually
-bash $V list             # what's vaulted
-bash $V reindex          # rebuild index + stubs
-```
-
-Or in Claude Code: "audit my skills", "purge <name>", "restore <name>".
-
-## How plugins are handled
-
-Plugin skill dirs are moved out of the plugin's install path into the vault (tracked in `PLUGIN_SKILLS.tsv` for exact restore) — the plugin itself stays enabled, so **nothing else about it changes**: MCP servers, hooks, agents, and slash commands all keep working. If a plugin update restores its skill files, the next session's sweep re-vaults them, keeping the updated version.
-
-Built-in skills shipped inside Claude Code itself (code-review, artifact tooling, etc.) cannot be vaulted — there is no disable mechanism ([#26838](https://github.com/anthropics/claude-code/issues/26838)).
-
-## Verified behavior
-
-Stub design follows documented Claude Code semantics: skill descriptions load upfront, bodies lazy-load on invocation, and a same-name skill provides the `/name` slash command ([skills docs](https://code.claude.com/docs/en/skills.md)). Command-file stubs were rejected — command bodies load upfront. Symlinked skills were rejected — known regressions ([#37590](https://github.com/anthropics/claude-code/issues/37590), [#38051](https://github.com/anthropics/claude-code/issues/38051)).
-
-Test: `bash test/e2e.sh` — one end-to-end scenario covering the full lifecycle (install → auto-vault of a later-added skill → task resolution via stub and index → uninstall restores the world).
+- Skills built into Claude Code itself (code-review and friends) cannot be vaulted. There is no off switch for them yet ([#26838](https://github.com/anthropics/claude-code/issues/26838)).
+- Auto-triggering runs through the index now. Claude finds skills by name and index lookup instead of having every description in front of it. In practice this works, but it is one extra step for the model.
 
 ## Requirements
 
-`bash`, `jq` (for the auto-vault hook and plugin ops), macOS or Linux.
+bash, jq, macOS or Linux.
 
-## Env overrides
+## Test
 
-`CLAUDE_SKILLS_DIR`, `CLAUDE_VAULT_DIR`, `CLAUDE_SETTINGS_FILE`, `CLAUDE_PROJECTS_DIR`, `CLAUDE_INSTALLED_PLUGINS_FILE` — used by the e2e test to run against a sandbox.
+```bash
+bash test/e2e.sh
+```
+
+One scenario, full lifecycle: install, auto-vault of a later skill, task resolution, uninstall.
+
+## License
+
+MIT
