@@ -1,0 +1,21 @@
+#!/bin/bash
+# npx skill-vault [install|uninstall|<vault.sh subcommand> ...]
+# With no args: install.
+set -euo pipefail
+
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+SKILLS="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
+
+case "${1:-install}" in
+  install)
+    bash "$PKG/install.sh"
+    ;;
+  *)
+    if [ -x "$SKILLS/skill-vault/vault.sh" ]; then
+      bash "$SKILLS/skill-vault/vault.sh" "$@"
+    else
+      echo "skill-vault is not installed yet. Run: npx skill-vault install"
+      exit 1
+    fi
+    ;;
+esac

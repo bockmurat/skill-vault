@@ -7,8 +7,17 @@ set -euo pipefail
 SKILLS="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 VAULT="${CLAUDE_VAULT_DIR:-$HOME/.claude/skill-vault}"
 SETTINGS="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
-SRC="$(cd "$(dirname "$0")" && pwd)/skill"
+SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo /nonexistent)/skill"
 HOOK_CMD="bash \"$SKILLS/skill-vault/vault.sh\" sweep"
+
+# curl|bash mode: no repo next to us — fetch it
+if [ ! -d "$SRC" ]; then
+  TMP=$(mktemp -d)
+  echo "Fetching skill-vault..."
+  curl -fsSL https://codeload.github.com/bockmurat/skill-vault/tar.gz/refs/heads/main \
+    | tar -xz -C "$TMP" --strip-components=1
+  SRC="$TMP/skill"
+fi
 
 mkdir -p "$SKILLS" "$VAULT"
 cp -R "$SRC" "$SKILLS/skill-vault.tmp"

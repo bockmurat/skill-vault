@@ -11,9 +11,16 @@ No official fix yet: no `disabledSkills` setting, no deferred skill loading (tra
 ## The fix
 
 ```bash
-git clone https://github.com/bockmurat/skill-vault.git
-cd skill-vault && bash install.sh
+npx skill-vault
 ```
+
+or without npm:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bockmurat/skill-vault/main/install.sh | bash
+```
+
+or from source: `git clone https://github.com/bockmurat/skill-vault.git && cd skill-vault && bash install.sh`
 
 That's it. Install and it works:
 

@@ -1,0 +1,37 @@
+{
+  "name": "skill-vault",
+  "version": "1.0.0",
+  "description": "Lazy-load all Claude Code skills and plugin skills. One command, thousands of context tokens saved, zero change in usage.",
+  "bin": {
+    "skill-vault": "bin/skill-vault"
+  },
+  "files": [
+    "bin/",
+    "skill/",
+    "install.sh",
+    "test/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bash test/e2e.sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bockmurat/skill-vault.git"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "skills",
+    "context",
+    "tokens",
+    "lazy-loading",
+    "agent"
+  ],
+  "license": "MIT",
+  "os": [
+    "darwin",
+    "linux"
+  ]
+}
